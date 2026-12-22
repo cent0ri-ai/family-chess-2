@@ -1,0 +1,43 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const net=require('node:net');
+const {io}=require('socket.io-client');
+const {once}=require('node:events');
+const waitEvent=(s,event,predicate=()=>true)=>new Promise((resolve,reject)=>{
+ const listener=data=>{if(predicate(data)){clearTimeout(timer);s.off(event,listener);resolve(data);}};
+ const timer=setTimeout(()=>{s.off(event,listener);reject(Error('Timeout: '+event));},4000);
+ s.on(event,listener);
+});
+test('HTTP + two card rooms, reconnect, rejected moves, chess still works',async t=>{
+ const temp=net.createServer();await new Promise(r=>temp.listen(0,'127.0.0.1',r));const port=temp.address().port;await new Promise(r=>temp.close(r));
+ const child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:String(port)}});
+ const base='http://127.0.0.1:'+port, sockets=[];
+ t.after(()=>{for(const s of sockets)s.disconnect();child.kill();});
+ await once(child.stdout,'data');
+ assert.equal((await fetch(base+'/health')).status,200);
+ assert.match(await (await fetch(base+'/')).text(),/durak.html/);
+ assert.match(await (await fetch(base+'/durak.html')).text(),/Переводной/);
+ async function connect(ns){const s=io(base+ns,{forceNew:true,reconnection:false});sockets.push(s);await waitEvent(s,'connect');return s;}
+ for(const mode of ['classic','transfer']){
+  const a=await connect('/durak'),b=await connect('/durak');
+  let ja=waitEvent(a,'joined'),sa=waitEvent(a,'state');a.emit('create',{mode});
+  const first=await ja,lobby=await sa;assert.equal(first.mode,mode);assert.equal(lobby.players.filter(Boolean).length,1);
+  let jb=waitEvent(b,'joined'),sb=waitEvent(b,'state'),au=waitEvent(a,'state',s=>s.players.every(Boolean));
+  b.emit('join',{room:first.room});const second=await jb;const [as,bs]=await Promise.all([au,sb]);assert.notEqual(first.player,second.player);
+  assert(!as.hand.some(c=>bs.hand.includes(c)));assert.equal(bs.hand.length,6);
+  const at=as.attacker===first.player?a:b,def=at===a?b:a,atState=at===a?as:bs,defState=at===a?bs:as;
+  const rejected=waitEvent(at,'errorMessage');at.emit('action',{type:'attack',card:defState.hand[0]});assert.match(await rejected,/недоступен/);
+  const atNext=waitEvent(at,'state'),defNext=waitEvent(def,'state');
+  at.emit('action',{type:'attack',card:atState.actions.attack[0]});
+  const [aa,dd]=await Promise.all([atNext,defNext]);assert.equal(aa.table.length,1);assert.equal(dd.table.length,1);assert.equal(aa.hand.length,5);assert.equal(dd.opponentCount,5);
+  const stranger=await connect('/durak'),full=waitEvent(stranger,'errorMessage');stranger.emit('join',{room:first.room});assert.match(await full,/заполнена/);
+  const disconnect=waitEvent(a,'state',s=>!s.players.every(Boolean));b.disconnect();await disconnect;
+  const re=await connect('/durak'),rejoin=waitEvent(re,'joined'),reState=waitEvent(re,'state');
+  re.emit('join',{room:first.room,token:second.token});assert.equal((await rejoin).player,second.player);assert.equal((await reState).table.length,1);
+ }
+ const w=await connect(''),black=await connect('');
+ const j=waitEvent(w,'joined'),st=waitEvent(w,'state');w.emit('create');const c=await j;await st;
+ const j2=waitEvent(black,'joined');black.emit('join',{room:c.room});assert.equal((await j2).color,'b');
+ const move=waitEvent(black,'state',s=>s.history.includes('e4'));w.emit('move',{from:'e2',to:'e4'});assert.match((await move).fen,/ b /);
+});

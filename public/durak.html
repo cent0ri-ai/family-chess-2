@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Family Games · Дурак</title><link rel="stylesheet" href="/durak.css"></head>
+<body><main><header><div class="brand">FAMILY GAMES</div><a href="/">♟ Шахматы</a></header>
+<h1>🃏 Дурак</h1><p class="subtitle">На двоих, 36 карт, без ставок</p>
+<section class="lobby"><div id="roomSetup" class="room-setup"><label for="mode">Режим новой игры</label><select id="mode"><option value="classic">Подкидной</option><option value="transfer">Переводной</option></select><button id="create">Создать комнату</button>
+<label for="room">Код приглашения</label><div class="join"><input id="room" placeholder="8 символов" maxlength="8" autocomplete="off" autocapitalize="characters"><button id="join">Войти</button></div></div><div id="invite"></div><button id="otherRoom" class="secondary" hidden>Другая комната</button></section>
+<p id="status" role="status">Подключение…</p>
+<section id="game" hidden>
+<div class="score"><div>Колода <b id="deck"></b></div><div>Козырь <b id="trump"></b></div><div>Раунд <b id="round"></b></div></div>
+<div class="opponent"><span>Соперник</span><div id="backs"></div><span id="opponentCount"></span></div>
+<div class="felt"><p id="tableHint">Карты на столе</p><div id="table"></div></div>
+<p id="tip"></p><div id="actions"><button id="attack">Подкинуть</button><button id="transfer">Перевести</button><button id="take">Взять карты</button><button id="finish">Бито</button><button id="rematch" hidden>Новая партия</button></div>
+<h2>Ваши карты <span id="count"></span></h2><div id="hand"></div>
+</section>
+<p id="error" role="alert"></p><details><summary>Как играть</summary><p>Выберите карту в руке и нажмите «Подкинуть». Для защиты выберите карту и нажмите на непокрытую карту стола. Козырь бьёт другие масти, старшая карта бьёт младшую той же масти. В переводном режиме до первой защиты можно перевести ход картой того же достоинства, если сопернику хватит карт. Если защититься не получается, нажмите «Взять карты». После защиты атакующий нажимает «Бито». В конце раунда игроки добирают до шести. Проигрывает оставшийся с картами после исчерпания колоды.</p></details>
+</main><script src="/socket.io/socket.io.js"></script><script src="/durak-client.js"></script></body></html>
