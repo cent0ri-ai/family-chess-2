@@ -36,6 +36,18 @@ test('HTTP + two card rooms, reconnect, rejected moves, chess still works',async
   const re=await connect('/durak'),rejoin=waitEvent(re,'joined'),reState=waitEvent(re,'state');
   re.emit('join',{room:first.room,token:second.token});assert.equal((await rejoin).player,second.player);assert.equal((await reState).table.length,1);
  }
+ for(const mode of ['classic','transfer']){
+  const a=await connect('/durak'),b=await connect('/durak'),c=await connect('/durak');
+  const joinA=waitEvent(a,'joined'),sA=waitEvent(a,'state');a.emit('create',{mode,count:3});
+  const ra=await joinA;await sA;assert.equal(ra.count,3);
+  const joinB=waitEvent(b,'joined'),sB=waitEvent(b,'state');b.emit('join',{room:ra.room});await joinB;const pair=await sB;assert.equal(pair.ready,false);
+  const blocked=waitEvent(a,'errorMessage');a.emit('action',{type:'attack',card:'6♠'});assert.match(await blocked,/участников/);
+  const joinC=waitEvent(c,'joined'),sC=waitEvent(c,'state'),readyA=waitEvent(a,'state',s=>s.ready),readyB=waitEvent(b,'state',s=>s.ready);
+  c.emit('join',{room:ra.room});await joinC;const states=await Promise.all([readyA,readyB,sC]);assert(states.every(s=>s.ready));assert.equal(new Set(states.flatMap(s=>s.hand)).size,18);
+  const [aa,bb,cc]=states;const clients=[a,b,c],at=clients[aa.attacker],observer=clients[(aa.attacker+1)%3];const moved=waitEvent(observer,'state',s=>s.table.length===1);
+  at.emit('action',{type:'attack',card:states[aa.attacker].actions.attack[0]});assert.equal((await moved).table.length,1);
+  const stranger=await connect('/durak'),full=waitEvent(stranger,'errorMessage');stranger.emit('join',{room:ra.room});assert.match(await full,/заполнена/);
+ }
  const g1=await connect('/go'),g2=await connect('/go');
  let gj=waitEvent(g1,'joined'),gs=waitEvent(g1,'state');g1.emit('create',{size:9});const gr=await gj;await gs;
  const gj2=waitEvent(g2,'joined'),gReady=waitEvent(g1,'state',s=>s.players[1]&&s.players[2]);g2.emit('join',{room:gr.room});await gj2;await gReady;
