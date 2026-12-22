@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three/three.module.js';
+import {createFantasyModels} from './fantasy-models.js';
 const files='abcdefgh';
 const pos=square=>[files.indexOf(square[0])-3.5,4.5-Number(square[1])];
 export function createChess3D(host,onSquare,onFailure){
@@ -55,20 +56,48 @@ export function createChess3D(host,onSquare,onFailure){
   if(kind==='k'){sphere(.15,1.04);mesh(new THREE.BoxGeometry(.08,.27,.09),mat,g,0,1.25);mesh(new THREE.BoxGeometry(.25,.08,.09),mat,g,0,1.27);}
   models[c+kind]=g;
  }
- let azimuth=0,elevation=.98,distance=14,lastColor=null,current=null;
+ let azimuth=0,elevation=.98,distance=14,lastColor=null,current=null,theme='classic',fantasy=null,animation=null,frame=0;
+ const squares=new Map(),sparkGeo=new THREE.RingGeometry(.20,.29,28),sparkMat=new THREE.MeshBasicMaterial({color:0xffc15b,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function stopAnimation(){
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(animation){pieceGroup.remove(animation.ghost,animation.ring);animation.mover.position.copy(animation.end);animation=null;}
+ }
+ function tick(now){
+  if(!animation)return;
+  const {mover,ghost,ring,start,end,startTime}=animation,t=Math.min(1,(now-startTime)/520);
+  const approach=Math.min(1,t/.48),ease=1-Math.pow(1-approach,3);
+  mover.position.lerpVectors(start,end,ease);
+  mover.position.y+=Math.sin(Math.PI*approach)*.16;
+  const hit=Math.max(0,(t-.40)/.6);ghost.scale.setScalar(Math.max(0,1-hit));ghost.position.y=.095+Math.sin(hit*Math.PI)*.17;
+  ring.visible=t>.39;ring.scale.setScalar(.6+hit*1.1);sparkMat.opacity=(1-hit)*.85;
+  if(t===1){stopAnimation();draw();return;}
+  draw();frame=requestAnimationFrame(tick);
+ }
+ function animateCapture(capture){
+  const mover=squares.get(capture.to);if(!mover||!capture.captured||!capture.color||reducedMotion.matches)return;
+  const takenSquare=capture.flags.includes('e')?capture.to[0]+capture.from[1]:capture.to;
+  const [sx,sz]=pos(capture.from),[tx,tz]=pos(takenSquare);const ghost=fantasy[(capture.color==='w'?'b':'w')+capture.captured]?.clone(true);
+  if(!ghost)return;
+  ghost.position.set(tx,.095,tz);ghost.traverse(o=>{delete o.userData.square;});pieceGroup.add(ghost);
+  const ring=new THREE.Mesh(sparkGeo,sparkMat);ring.rotation.x=-Math.PI/2;ring.position.set(tx,.11,tz);ring.visible=false;pieceGroup.add(ring);
+  const end=mover.position.clone(),start=new THREE.Vector3(sx,.095,sz);
+  mover.position.copy(start);animation={mover,ghost,ring,start,end,startTime:performance.now()};frame=requestAnimationFrame(tick);
+ }
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function draw(){cam.position.set(distance*Math.cos(elevation)*Math.sin(azimuth),distance*Math.sin(elevation),distance*Math.cos(elevation)*Math.cos(azimuth));cam.lookAt(0,.15,0);renderer.render(scene,cam);}
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();}
  function reset(c){azimuth=c==='b'?Math.PI:0;elevation=.98;distance=14;draw();}
  function update(state){
-  current=state;if(state.color&&state.color!==lastColor){lastColor=state.color;reset(lastColor);}
-  pieceGroup.clear();const options=new Set(state.available.map(m=>m.to));
+  stopAnimation();current={...state,capture:null};if(state.color&&state.color!==lastColor){lastColor=state.color;reset(lastColor);}
+  pieceGroup.clear();squares.clear();const options=new Set(state.available.map(m=>m.to));
   for(const [sq,t] of tiles){
    t.material=state.selected===sq?chosen:options.has(sq)?legal:t.userData.base;
    const piece=state.chess.get(sq);if(!piece)continue;
-   const [x,z]=pos(sq),g=models[piece.color+piece.type].clone(true);g.position.set(x,.095,z);
-   g.traverse(o=>{if(o.isMesh)o.userData.square=sq;});pieceGroup.add(g);
+   const [x,z]=pos(sq),g=(theme==='fantasy'?(fantasy??=createFantasyModels()):models)[piece.color+piece.type].clone(true);g.position.set(x,.095,z);
+   g.traverse(o=>{if(o.isMesh)o.userData.square=sq;});pieceGroup.add(g);squares.set(sq,g);
   }
+  if(theme==='fantasy'&&state.capture)animateCapture(state.capture);
   draw();
  }
  const points=new Map();let moved=false,start=null;
@@ -88,5 +117,5 @@ export function createChess3D(host,onSquare,onFailure){
  canvas.addEventListener('pointercancel',e=>{points.delete(e.pointerId);moved=true;});
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance+Math.sign(e.deltaY)*.7,9,23);draw();},{passive:false});
  new ResizeObserver(resize).observe(host);resize();
- return {update,resize,reset,rotate(delta){azimuth+=delta;draw();}};
+ return {update,resize,reset,rotate(delta){azimuth+=delta;draw();},setTheme(value){theme=value==='fantasy'?'fantasy':'classic';if(current)update(current);},stopAnimation};
 }
