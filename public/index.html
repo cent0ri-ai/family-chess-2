@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Family Chess 2.0</title><link rel="stylesheet" href="/style.css"></head>
-<body><main><h1>♟ Family Chess 2.0</h1><nav><a href="/durak.html">🃏 Играть в «Дурака»</a> <a href="/go.html">⚫ Играть в Го</a></nav><p id="status">Подключение…</p>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Family Games · Шахматы</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><h1>♟ Family Games · Шахматы</h1><nav><a href="/durak.html">🃏 Играть в «Дурака»</a> <a href="/go.html">⚫ Играть в Го</a></nav><p id="status">Подключение…</p>
 <section class="room"><button id="create">Создать комнату</button><input id="room" placeholder="Код комнаты" maxlength="8"><button id="join">Присоединиться</button></section>
-<p id="invite"></p><div id="board" aria-label="Шахматная доска"></div>
-<p id="help">Нажмите на фигуру, затем на подсвеченную клетку.</p>
+<p id="invite"></p><div class="view-switch" role="group" aria-label="Вид доски"><button id="view2d" aria-pressed="true">2D · классика</button><button id="view3d" aria-pressed="false">3D · объём</button></div><div id="board" aria-label="Шахматная доска"></div>
+<section id="board3d" hidden><div id="canvas3d" aria-label="Объёмная шахматная доска"></div><div class="orbit"><button id="rotateLeft" aria-label="Повернуть влево">↶</button><button id="resetCamera">Вид со своей стороны</button><button id="rotateRight" aria-label="Повернуть вправо">↷</button></div><p class="orbit-hint">Потяни доску для поворота. Щипок или колесо меняют масштаб. Нажми фигуру, затем подсвеченную клетку.</p></section><p id="help">Нажмите на фигуру, затем на подсвеченную клетку.</p>
 <div id="promotion" hidden><span>Превратить пешку в:</span><button data-piece="q">Ферзь</button><button data-piece="r">Ладья</button><button data-piece="b">Слон</button><button data-piece="n">Конь</button></div>
 <p id="error" role="alert"></p></main>
-<script src="/socket.io/socket.io.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script src="/app.js"></script></body></html>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="/app.js"></script></body></html>

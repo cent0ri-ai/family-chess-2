@@ -10,6 +10,8 @@ const io = new Server(server);
 require('./durak-server')(io);
 require('./go-server')(io);
 const rooms = new Map();
+app.use('/vendor/chess',express.static(require('node:path').join(__dirname,'node_modules','chess.js','dist','esm')));
+app.use('/vendor/three',express.static(require('node:path').join(__dirname,'node_modules','three','build')));
 app.use(express.static('public'));
 app.get('/health', (_req,res)=>res.json({ok:true}));
 const code = () => crypto.randomBytes(4).toString('hex').toUpperCase();

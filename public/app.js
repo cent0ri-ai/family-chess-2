@@ -1,7 +1,9 @@
+import {Chess} from '/vendor/chess/chess.js';
 const socket=io();
 const board=document.querySelector('#board'),status=document.querySelector('#status'),error=document.querySelector('#error'),invite=document.querySelector('#invite');
 const roomInput=document.querySelector('#room'),promotion=document.querySelector('#promotion');
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+let view3d=null,active3d=false,loading3d=false;
 let chess=new Chess(),color=null,room=null,selected=null,available=[],pending=null,gameOver=false,players={};
 function tokenKey(id){return 'family-chess-token-'+id;}
 function draw(){
@@ -18,6 +20,7 @@ function draw(){
    button.onclick=()=>click(sq);
    board.append(button);
  }
+ if(active3d&&view3d)view3d.update({chess,color,selected,available});
 }
 function click(sq){
  if(!room||!color||gameOver||chess.turn()!==color||pending)return;
@@ -54,6 +57,29 @@ socket.on('state',state=>{
  draw();
 });
 socket.on('errorMessage',msg=>{error.textContent=msg;});
+const section3d=document.querySelector('#board3d'),view2dButton=document.querySelector('#view2d'),view3dButton=document.querySelector('#view3d');
+function showView(use3d){
+ active3d=use3d;board.hidden=use3d;section3d.hidden=!use3d;
+ view2dButton.setAttribute('aria-pressed',String(!use3d));view3dButton.setAttribute('aria-pressed',String(use3d));
+ document.querySelector('#help').hidden=use3d;
+ if(use3d&&view3d){view3d.resize();view3d.update({chess,color,selected,available});}
+}
+view2dButton.onclick=()=>showView(false);
+view3dButton.onclick=async()=>{
+ if(loading3d)return;
+ if(view3d){showView(true);return;}
+ loading3d=true;view3dButton.textContent='Загрузка 3D…';view3dButton.disabled=true;
+ try{
+  showView(true);
+  const {createChess3D}=await import('/chess3d.js');
+  view3d=createChess3D(document.querySelector('#canvas3d'),click,()=>{showView(false);error.textContent='3D недоступен. Продолжайте игру в режиме 2D.';});
+  document.querySelector('#rotateLeft').onclick=()=>view3d.rotate(-Math.PI/4);
+  document.querySelector('#rotateRight').onclick=()=>view3d.rotate(Math.PI/4);
+  document.querySelector('#resetCamera').onclick=()=>view3d.reset(color);
+  if(active3d)showView(true);
+ }catch(e){showView(false);error.textContent='Не удалось открыть 3D. Шахматы остаются доступны в 2D.';view3d=null;}
+ finally{loading3d=false;view3dButton.disabled=false;view3dButton.textContent='3D · объём';}
+};
 const urlRoom=new URLSearchParams(location.search).get('room');
 if(urlRoom){roomInput.value=urlRoom.toUpperCase();socket.on('connect',()=>join(urlRoom.toUpperCase()));}
 draw();
