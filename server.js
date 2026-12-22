@@ -8,6 +8,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 require('./durak-server')(io);
+require('./go-server')(io);
 const rooms = new Map();
 app.use(express.static('public'));
 app.get('/health', (_req,res)=>res.json({ok:true}));

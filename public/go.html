@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Family Games · Го</title><link rel="stylesheet" href="/durak.css"><link rel="stylesheet" href="/go.css"></head>
+<body><main><header><div class="brand">FAMILY GAMES</div><div><a href="/">♟ Шахматы</a><a href="/durak.html">🃏 Дурак</a></div></header>
+<h1>⚫ Го</h1><p class="subtitle">На двоих · счёт по площади · коми 7,5</p>
+<section class="lobby"><div id="roomSetup" class="room-setup"><label for="size">Размер новой доски</label><select id="size"><option value="9">9 × 9 (быстрая)</option><option value="13">13 × 13</option><option value="19">19 × 19</option></select><button id="create">Создать комнату</button><label for="room">Код приглашения</label><div class="join"><input id="room" placeholder="8 символов" maxlength="8" autocomplete="off" autocapitalize="characters"><button id="join">Войти</button></div></div><div id="invite"></div><button id="otherRoom" class="secondary" hidden>Другая комната</button></section>
+<p id="status" role="status">Подключение…</p>
+<section id="game" hidden><div class="score"><div>Вы <b id="color"></b></div><div>Захват чёрных <b id="black"></b></div><div>Захват белых <b id="white"></b></div></div>
+<div id="goBoard" aria-label="Доска Го"></div>
+<p id="tip"></p><div id="actions"><button id="place">Поставить камень</button><button id="pass">Пас</button><button id="resign">Сдаться</button><button id="approve" hidden>Принять счёт</button><button id="resume" hidden>Продолжить игру</button><button id="rematch" hidden>Новая партия</button></div>
+</section><p id="error" role="alert"></p>
+<details><summary>Как играть</summary><p>Чёрные начинают. Камни ставятся на пересечения линий. Выберите точку и подтвердите ход. Группу без свободных соседних пересечений соперник захватывает. Самозахват и повтор позиции запрещены. Два паса подряд переводят игру к подсчёту: отметьте мёртвые группы и оба согласитесь с результатом, или продолжите игру при споре. Считаем оставшиеся камни и окружённые пустые точки; белым добавляется 7,5 очка. Нейтральные точки не засчитываются.</p></details></main>
+<script src="/socket.io/socket.io.js"></script><script src="/go-client.js"></script></body></html>

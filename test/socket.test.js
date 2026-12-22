@@ -36,6 +36,15 @@ test('HTTP + two card rooms, reconnect, rejected moves, chess still works',async
   const re=await connect('/durak'),rejoin=waitEvent(re,'joined'),reState=waitEvent(re,'state');
   re.emit('join',{room:first.room,token:second.token});assert.equal((await rejoin).player,second.player);assert.equal((await reState).table.length,1);
  }
+ const g1=await connect('/go'),g2=await connect('/go');
+ let gj=waitEvent(g1,'joined'),gs=waitEvent(g1,'state');g1.emit('create',{size:9});const gr=await gj;await gs;
+ const gj2=waitEvent(g2,'joined'),gReady=waitEvent(g1,'state',s=>s.players[1]&&s.players[2]);g2.emit('join',{room:gr.room});await gj2;await gReady;
+ let moveGo=waitEvent(g2,'state',s=>s.board[0]===1);g1.emit('action',{type:'place',index:0});assert.equal((await moveGo).turn,2);
+ const invalid=waitEvent(g2,'errorMessage');g2.emit('action',{type:'place',index:0});assert.match(await invalid,/свободное/);
+ let pass1=waitEvent(g1,'state',s=>s.passes===1);g2.emit('action',{type:'pass'});await pass1;
+ let pass2=waitEvent(g2,'state',s=>s.phase==='score');g1.emit('action',{type:'pass'});await pass2;
+ const agree1=waitEvent(g2,'state',s=>s.approved[1]);g1.emit('action',{type:'approve'});await agree1;
+ const end=waitEvent(g1,'state',s=>s.phase==='over');g2.emit('action',{type:'approve'});assert.equal((await end).result.winner,1);
  const w=await connect(''),black=await connect('');
  const j=waitEvent(w,'joined'),st=waitEvent(w,'state');w.emit('create');const c=await j;await st;
  const j2=waitEvent(black,'joined');black.emit('join',{room:c.room});assert.equal((await j2).color,'b');
